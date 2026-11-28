@@ -5,7 +5,7 @@
 #include "Visitor.h"
 #include <any>
 
-class AstPrinter : public Visitor<std::any> {
+class AstPrinter : public Visitor{
   public:
   //std::string visit(Expr* expr);
   AstPrinter(){};
@@ -16,9 +16,9 @@ class AstPrinter : public Visitor<std::any> {
 //   std::string visitGroupingExpr(const GroupingExpr& expr);
 
   
-  std::any visitLiteralExpr(const LiteralExpr& expr) const;
+  std::any visitLiteralExpr(const LiteralExpr* expr) const  override;
 
-  std::any visitUnaryExpr(const UnaryExpr& expr) const;
+  std::any visitUnaryExpr(const UnaryExpr* expr) const  override;
 
   std::string parenthesize(const std::vector<std::shared_ptr<Expr>> & exprs, std::string name) const;
 

@@ -7,12 +7,12 @@
 #include <memory>
 
 
-template<typename R> class Visitor;
+class Visitor;
 class AstPrinter;
 
 class Expr {
     public:
-    virtual std::any accept(std::shared_ptr<Visitor<std::any>> visitor) const = 0;
+    virtual std::any accept(std::shared_ptr<Visitor> visitor) const = 0;
 };
 
 // class BinaryExpr : public Expr{
@@ -42,7 +42,7 @@ class LiteralExpr : public Expr{
     LiteralExpr(std::string value):
     value(value)
     {}
-    std::any accept(std::shared_ptr<Visitor<std::any>> visitor) const;
+    std::any accept(std::shared_ptr<Visitor> visitor) const  override;
 };
 
 class UnaryExpr : public Expr{
@@ -52,7 +52,7 @@ class UnaryExpr : public Expr{
     UnaryExpr(Token op, std::shared_ptr<Expr> right):
     op(op), right(right)
     {}
-    std::any accept(std::shared_ptr<Visitor<std::any>> visitor) const;
+    std::any accept(std::shared_ptr<Visitor> visitor) const  override;
 };
 
 

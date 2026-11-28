@@ -8,7 +8,7 @@
 
 
 std::string AstPrinter::print(const std::shared_ptr<Expr> expr) const{
-    std::shared_ptr<Visitor<std::any>> visitor = std::make_shared<Visitor<std::any>>(*this);;
+    std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);;
     return std::any_cast<std::string>(expr->accept(visitor));
 }
 
@@ -26,20 +26,20 @@ std::string AstPrinter::print(const std::shared_ptr<Expr> expr) const{
 // }
 
 
-std::any AstPrinter::visitLiteralExpr(const LiteralExpr& expr) const{
-    return expr.value;
+std::any AstPrinter::visitLiteralExpr(const LiteralExpr* expr) const{
+    return expr->value;
 }
 
 
-std::any AstPrinter::visitUnaryExpr(const UnaryExpr& expr) const{
-    std::vector<std::shared_ptr<Expr>> exprs = { expr.right};
-    std::string name = expr.op.lexeme;
+std::any AstPrinter::visitUnaryExpr(const UnaryExpr* expr)  const{
+    std::vector<std::shared_ptr<Expr>> exprs = { expr->right};
+    std::string name = expr->op.lexeme;
     return parenthesize( exprs, name);
 }
 
 std::string AstPrinter::parenthesize(const std::vector<std::shared_ptr<Expr>>& exprs, std::string name)const{
     std::string builder ;
-    std::shared_ptr<Visitor<std::any>> visitor = std::make_shared<Visitor<std::any>>(*this);
+    std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);
 
     builder +=  "(";
     builder += name;
@@ -63,7 +63,9 @@ void Test() {
     //     Token(STAR, "*", "", 1),
     //     Grouping(
     //         Literal("45.67")));
-    const std::shared_ptr<Expr> expression = std::make_shared<Expr>(UnaryExpr(Token(MINUS, "-", "", 1), std::make_shared<Expr>(LiteralExpr("45.67"))));
+    std::shared_ptr<Expr> expression;
+    expression.reset((new UnaryExpr(Token(MINUS, "-", "", 1), std::make_shared<LiteralExpr>("45.67"))));
+    //std::make_shared<Expr>(new UnaryExpr(Token(MINUS, "-", "", 1), std::make_shared<Expr>(new LiteralExpr("45.67"))));
     AstPrinter printer = AstPrinter();
     std::cout << printer.print(expression);
     std::cout << "test";
