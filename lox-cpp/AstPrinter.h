@@ -8,19 +8,19 @@
 class AstPrinter : public Visitor<std::any> {
   public:
   //std::string visit(Expr* expr);
-
-  std::string print(const Expr& expr) const;
+  AstPrinter(){};
+  std::string print(const std::shared_ptr<Expr> expr) const;
 
 //   std::string visitBinaryExpr(const BinaryExpr& expr) const;
   
 //   std::string visitGroupingExpr(const GroupingExpr& expr);
 
   
-  std::string visitLiteralExpr(const LiteralExpr& expr) const;
+  std::any visitLiteralExpr(const LiteralExpr& expr) const;
 
-  std::string visitUnaryExpr(const UnaryExpr& expr) const;
+  std::any visitUnaryExpr(const UnaryExpr& expr) const;
 
-  std::string parenthesize(const std::vector<Expr>& exprs, std::string name) const;
+  std::string parenthesize(const std::vector<std::shared_ptr<Expr>> & exprs, std::string name) const;
 
 };
 

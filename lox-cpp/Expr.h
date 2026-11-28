@@ -12,7 +12,7 @@ class AstPrinter;
 
 class Expr {
     public:
-    virtual std::any accept(std::shared_ptr<Visitor<std::any>> visitor) const;
+    virtual std::any accept(std::shared_ptr<Visitor<std::any>> visitor) const = 0;
 };
 
 // class BinaryExpr : public Expr{
@@ -42,17 +42,17 @@ class LiteralExpr : public Expr{
     LiteralExpr(std::string value):
     value(value)
     {}
-    virtual std::any accept(std::shared_ptr<Visitor<std::any>> visitor) const;
+    std::any accept(std::shared_ptr<Visitor<std::any>> visitor) const;
 };
 
 class UnaryExpr : public Expr{
     public:
     const Token op;
-    const Expr right;
-    UnaryExpr(Token op, Expr right):
+    const std::shared_ptr<Expr> right;
+    UnaryExpr(Token op, std::shared_ptr<Expr> right):
     op(op), right(right)
     {}
-    virtual std::any accept(std::shared_ptr<Visitor<std::any>> visitor) const;
+    std::any accept(std::shared_ptr<Visitor<std::any>> visitor) const;
 };
 
 

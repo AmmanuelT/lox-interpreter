@@ -7,10 +7,9 @@
 #include <memory>
 
 
-
-std::string AstPrinter::print(const Expr& expr) const{
+std::string AstPrinter::print(const std::shared_ptr<Expr> expr) const{
     std::shared_ptr<Visitor<std::any>> visitor = std::make_shared<Visitor<std::any>>(*this);;
-    return std::any_cast<std::string>(expr.accept(visitor));
+    return std::any_cast<std::string>(expr->accept(visitor));
 }
 
 // std::string AstPrinter::visitBinaryExpr(const BinaryExpr& expr) const{
@@ -27,26 +26,26 @@ std::string AstPrinter::print(const Expr& expr) const{
 // }
 
 
-std::string AstPrinter::visitLiteralExpr(const LiteralExpr& expr) const{
+std::any AstPrinter::visitLiteralExpr(const LiteralExpr& expr) const{
     return expr.value;
 }
 
 
-std::string AstPrinter::visitUnaryExpr(const UnaryExpr& expr) const{
-    std::vector<Expr> exprs = { expr.right};
+std::any AstPrinter::visitUnaryExpr(const UnaryExpr& expr) const{
+    std::vector<std::shared_ptr<Expr>> exprs = { expr.right};
     std::string name = expr.op.lexeme;
     return parenthesize( exprs, name);
 }
 
-std::string AstPrinter::parenthesize(const std::vector<Expr>& exprs, std::string name)const{
+std::string AstPrinter::parenthesize(const std::vector<std::shared_ptr<Expr>>& exprs, std::string name)const{
     std::string builder ;
     std::shared_ptr<Visitor<std::any>> visitor = std::make_shared<Visitor<std::any>>(*this);
 
     builder +=  "(";
     builder += name;
-    for (Expr expr : exprs) {
+    for (std::shared_ptr<Expr> expr : exprs) {
         builder += " ";
-        builder += std::any_cast<std::string>(expr.accept(visitor));
+        builder += std::any_cast<std::string>(expr->accept(visitor));
     }
     builder += ")";
 
@@ -64,7 +63,7 @@ void Test() {
     //     Token(STAR, "*", "", 1),
     //     Grouping(
     //         Literal("45.67")));
-    const Expr expression = UnaryExpr(Token(MINUS, "-", "", 1), LiteralExpr("45.67"));
+    const std::shared_ptr<Expr> expression = std::make_shared<Expr>(UnaryExpr(Token(MINUS, "-", "", 1), std::make_shared<Expr>(LiteralExpr("45.67"))));
     AstPrinter printer = AstPrinter();
     std::cout << printer.print(expression);
     std::cout << "test";
