@@ -32,8 +32,8 @@ class GroupingExpr : public Expr{
 
 class LiteralExpr : public Expr{
     public:
-    const std::string value;
-    LiteralExpr(std::string value):
+    const Token value;
+    LiteralExpr(Token value):
     value(value)
     {}
     std::any accept(std::shared_ptr<Visitor> visitor) const  override;

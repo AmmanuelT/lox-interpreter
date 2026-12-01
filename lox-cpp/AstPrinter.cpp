@@ -23,7 +23,7 @@ std::any AstPrinter::visitGroupingExpr(const GroupingExpr* expr) const{
 
 
 std::any AstPrinter::visitLiteralExpr(const LiteralExpr* expr) const{
-    return expr->value;
+    return std::any_cast<std::string>(expr->value.literal);
 }
 
 
@@ -53,10 +53,10 @@ void Test() {
     expression.reset((new BinaryExpr(
         std::make_shared<UnaryExpr>(
             Token(MINUS, "-", "", 1),
-            std::make_shared<LiteralExpr>("123")),
+            std::make_shared<LiteralExpr>(Token(NUMBER,"123", 123, 0))),
         Token(STAR, "*", "", 1),
         std::make_shared<GroupingExpr>(
-            std::make_shared<LiteralExpr>("45.67")))));
+            std::make_shared<LiteralExpr>(Token(NUMBER,"45.67", 45.67, 1))))));
     
     AstPrinter printer = AstPrinter();
     std::cout << printer.print(expression) << std::endl;

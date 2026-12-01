@@ -2,6 +2,7 @@
 #include <fstream>
 #include "lox.h"
 #include "Scanner.h"
+#include "Parser.h"
 #include "Token.h"
 # include "AstPrinter.h"
 bool Lox::hadError = false;
@@ -19,9 +20,17 @@ void Lox::run(std::string source){
     Scanner scanner(source);
     std::vector<Token> tokens = scanner.scanTokens();
 
-    for (Token token: tokens){
-       std::cout << token.toString() << std:: endl;
-    }
+    // for (Token token: tokens){
+    //    std::cout << token.toString() << std:: endl;
+    // }
+
+    Parser parser(tokens);
+    std::shared_ptr<Expr> expression = parser.parse();
+
+    // Stop if there was a syntax error.
+    if (hadError) return;
+    AstPrinter printer;
+    printer.print(expression);
 }
 
 std::string Lox::readFile(std::string path) {
