@@ -1,6 +1,6 @@
 #ifndef LOX_H_
 #define LOX_H_
-#include <iostream>
+#include <string>
 
 class Lox{
     static bool hadError;
