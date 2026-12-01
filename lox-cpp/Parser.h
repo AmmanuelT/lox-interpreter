@@ -1,0 +1,47 @@
+#ifndef PARSER_H
+#define PARSER_H
+#include "Token.h"
+#include "Expr.h"
+
+class ParserException : public std::exception {
+public:
+    explicit ParserException(const std::string& message)
+        : msg_(message) {}
+
+    virtual const char* what() const noexcept override {
+        return msg_.c_str();
+    }
+
+private:
+    std::string msg_;
+};
+
+class Parser{
+    const std::vector<Token> tokens;
+    int current = 0;
+
+    std::shared_ptr<Expr> expression();
+    std::shared_ptr<Expr> equality();
+    std::shared_ptr<Expr> comparison();
+    std::shared_ptr<Expr> term();
+    std::shared_ptr<Expr> factor();
+    std::shared_ptr<Expr> unary();
+    std::shared_ptr<Expr> primary();
+    
+    bool match(std::vector<TokenType> types);
+    bool check(TokenType type);
+    bool isAtEnd();
+    Token advance();
+    Token peek();
+    Token previous();
+    ParserException error(Token token, std::string message);
+    Token consume(TokenType type, std::string message);
+    void synchronize();
+    public:
+    Parser(std::vector<Token> tokens):
+    tokens(tokens)
+    {};
+    std::shared_ptr<Expr> parse();
+};
+
+#endif

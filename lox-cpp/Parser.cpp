@@ -1,0 +1,158 @@
+#include "Parser.h"
+#include "Expr.h"
+#include "Token.h"
+#include "TokenType.h"
+#include "lox.h"
+
+std::shared_ptr<Expr> Parser::expression(){
+    return equality();
+}
+
+std::shared_ptr<Expr> Parser::equality(){
+    std::shared_ptr<Expr> expr = comparison();
+
+    while(match({BANG_EQUAL, EQUAL_EQUAL})){
+        Token op = previous();
+        std::shared_ptr<Expr> right = comparison();
+        expr.reset(new BinaryExpr(expr, op, right));
+    }
+
+    return expr;
+}
+
+std::shared_ptr<Expr> Parser::comparison(){
+    std::shared_ptr expr = term();
+    while(match({GREATER, GREATER_EQUAL, LESS, LESS_EQUAL})){
+        Token op = previous();
+        std::shared_ptr<Expr> right = term();
+        expr.reset(new BinaryExpr(expr, op, right));
+    }
+
+    return expr;
+}
+
+std::shared_ptr<Expr> Parser::term(){
+    std::shared_ptr<Expr> expr = factor();
+    while(match({PLUS, MINUS})){
+        Token op = previous();
+        std::shared_ptr<Expr> right = factor();
+        expr.reset(new BinaryExpr(expr, op, right));
+    }
+
+    return expr;
+}
+
+std::shared_ptr<Expr> Parser::factor(){
+    std::shared_ptr<Expr> expr = unary();
+    while(match({SLASH, STAR})){
+        Token op = previous();
+        std::shared_ptr<Expr> right = unary();
+        expr.reset(new BinaryExpr(expr, op, right));
+    }
+
+    return expr;
+}
+
+std::shared_ptr<Expr> Parser::unary(){
+    std::shared_ptr<Expr> expr;
+    if(match({BANG, MINUS})){
+        Token op = previous();
+        std::shared_ptr<Expr> right = unary();
+        expr.reset(new UnaryExpr(op, right));
+        return expr;
+    }
+
+    return primary();
+}
+
+std::shared_ptr<Expr> Parser::primary(){
+    // primary        → NUMBER | STRING | "true" | "false" | "nil"
+    //            | "(" expression ")" ;
+    std::shared_ptr<Expr> expr;
+    if(match({NUMBER, STRING, TRUE, FALSE, NIL})){
+        expr.reset(new LiteralExpr(previous()));
+        return expr;
+    }
+    if(match({LEFT_PAREN})){
+        expr = expression();
+        consume(RIGHT_PAREN, "Expect ')' after expression.");
+        expr.reset(new GroupingExpr(expr));
+        return primary();
+    }
+    throw error(peek(), "Expect expression.");
+    
+}
+
+Token Parser::consume(TokenType type, std::string message) {
+    if (check(type)) return advance();
+
+    throw error(peek(), message);
+}
+
+ParserException Parser::error(Token token, std::string message){
+    Lox::error(token.line, message);
+    return ParserException(message);
+}
+
+void Parser::synchronize(){
+    advance();
+
+    while (!isAtEnd()) {
+        if (previous().type == SEMICOLON) return;
+
+        switch (peek().type) {
+        case CLASS:
+        case FUN:
+        case VAR:
+        case FOR:
+        case IF:
+        case WHILE:
+        case PRINT:
+        case RETURN:
+            return;
+        default:
+            break;
+        }
+
+        advance();
+    }
+}
+  
+bool Parser::match(std::vector<TokenType> types) {
+    for(TokenType type : types){
+        if(check(type)){
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Parser::check(TokenType type){
+    if(isAtEnd()) return false;
+    return peek().type == type;
+}
+
+Token Parser::advance(){
+    if(!isAtEnd()) current++;
+    return previous();
+}
+
+bool Parser::isAtEnd(){
+    return peek().type != EOF_;
+}
+
+Token Parser::peek(){
+    return tokens[current];
+}
+
+Token Parser::previous(){
+    return tokens[current - 1];
+}
+
+std::shared_ptr<Expr> Parser::parse(){
+    try {
+        return expression();
+    } catch (ParserException error) {
+        return nullptr;
+    }
+}
