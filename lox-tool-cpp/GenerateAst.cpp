@@ -5,10 +5,10 @@
 #include <algorithm>
 
 std::vector<std::string> classes = {
-"Binary   : Expr left, Token op, Expr right",
-"Grouping : Expr expression",
+"Binary   : std::shared_ptr<Expr> left, Token op, std::shared_ptr<Expr> right",
+"Grouping : std::shared_ptr<Expr> expression",
 "Literal  : std::string value",
-"Unary    : Token op, Expr right"
+"Unary    : Token op, std::shared_ptr<Expr> right"
 };
 
 std::vector<std::string> split(std::string str, std::string token){
@@ -45,15 +45,14 @@ std::vector<std::vector<std::string>> splitAttributes(std::string str){
     return attributes;
 }
 
-
 std::string generateDerived(std::string baseName, std::string className, std::vector<std::vector<std::string>> attributes){
-    std::string classDeclaration = "class " + className + " : public " + baseName + "{\n";
-    std::string classAttributes = "";
+    std::string classDeclaration = "class " + className + baseName + " : public " + baseName + "{\n";
+    std::string classAttributes = "    public:\n";
     for (std::vector<std::string> attribute: attributes){
         classAttributes += "    const " + attribute[0] + " " + attribute[1] +";\n";
     }
 
-    std::string classConstructor = "    " + className + "(";
+    std::string classConstructor = "    " + className + baseName + "(";
 
     if (attributes.size() > 0){
         std::string memberInitialization = "";
@@ -68,23 +67,36 @@ std::string generateDerived(std::string baseName, std::string className, std::ve
         classConstructor += "    " + memberInitialization + "\n";
     }
     classConstructor += "    {}\n";
+    std::string acceptMethod = "    std::any accept(std::shared_ptr<Visitor> visitor) const  override;\n";
 
-    return classDeclaration + classAttributes + classConstructor + "};\n\n";
+    return classDeclaration + classAttributes + classConstructor + acceptMethod+"};\n\n";
 
 }
 
-// std::string defineVisitor( std::string baseName, types){
-//     std::String
-//     return "template<typename R> R accept(Visitor<R> visitor) const";
-// };
+std::string defineVisitor( std::string baseName, std::vector<std::string> types){
+    std::string classDeclaration = "class Visitor{\n";
+    classDeclaration += "   public:\n";
+    std::string typeMethods = "";
+    for (std::string str: types){
+        std::string type = strip(str.substr(0,str.find(':')));
+        typeMethods += "    virtual std::any visit" + type + baseName + "(const " + type + baseName + "* expr) const = 0;\n";
+    }
+    
+    return classDeclaration + typeMethods + "};\n\n";
+};
 
 void defineAst(std::string outputDir, std::string baseName, std::vector<std::string> types){
-    std::string path = "../" + outputDir;
+    std::string path = "../" + outputDir + ".h";
     std::ofstream file(path, std::ios::out);
-    file << "#include \"Token.h\"\n\n";
+    file << "#ifndef EXPR_H\n";
+    file << "#define EXPR_H\n";
+    file << "#include \"Token.h\"\n";
+    file << "#include <any>\n";
+    file << "#include <iostream>\n\n";
+    file << "class Visitor; \n\n";
     file << "class " + baseName + " {\n";
     file << "    public:\n";
-    //file << defineVisitor(baseName);
+    file << "    virtual std::any accept(std::shared_ptr<Visitor> visitor) const = 0;\n";
     file << "};\n\n";
     
 
@@ -94,9 +106,19 @@ void defineAst(std::string outputDir, std::string baseName, std::vector<std::str
         file << generateDerived(baseName, type, attributes);
     }
     
-
-
+    file << defineVisitor(baseName, types);
+    file << "#endif";
     file.close();
+
+
+    path = "../" + outputDir +".cpp";
+    std::ofstream cppFile(path, std::ios::out);
+    cppFile << "#include \""+ outputDir + ".h\"\n\n";
+    for (std::string str: types){
+        std::string type = strip(str.substr(0,str.find(':')));
+        cppFile << "std::any " + type + baseName + "::accept(std::shared_ptr<Visitor> visitor) const{\n";
+        cppFile << "     return visitor->visit"+ type + baseName + "(this);\n};\n";
+    }
 }
 
 

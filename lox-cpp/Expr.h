@@ -1,40 +1,34 @@
 #ifndef EXPR_H
 #define EXPR_H
 #include "Token.h"
-#include "TokenType.h"
-#include "AstPrinter.h"
-#include "Visitor.h"
-#include <memory>
+#include <any>
 
-
-class Visitor;
-class AstPrinter;
+class Visitor; 
 
 class Expr {
     public:
     virtual std::any accept(std::shared_ptr<Visitor> visitor) const = 0;
 };
 
-// class BinaryExpr : public Expr{
-//     public:
-//     const Expr left;
-//     const Token op;
-//     const Expr right;
-//     BinaryExpr (Expr left, Token op, Expr right):
-//     left(left), op(op), right(right)
-//     {}
-//     virtual std::any  accept(Visitor<std::any>& visitor) const;
+class BinaryExpr : public Expr{
+    public:
+    const std::shared_ptr<Expr> left;
+    const Token op;
+    const std::shared_ptr<Expr> right;
+    BinaryExpr(std::shared_ptr<Expr> left, Token op, std::shared_ptr<Expr> right):
+    left(left), op(op), right(right)
+    {}
+    std::any accept(std::shared_ptr<Visitor> visitor) const  override;
+};
 
-// };
-
-// class GroupingExpr : public Expr{
-//     public:
-//     const Expr expression;
-//     GroupingExpr(Expr expression):
-//     expression(expression)
-//     {}
-//     virtual std::any  accept(Visitor<std::any>& visitor) const;
-// };
+class GroupingExpr : public Expr{
+    public:
+    const std::shared_ptr<Expr> expression;
+    GroupingExpr(std::shared_ptr<Expr> expression):
+    expression(expression)
+    {}
+    std::any accept(std::shared_ptr<Visitor> visitor) const  override;
+};
 
 class LiteralExpr : public Expr{
     public:
@@ -55,10 +49,12 @@ class UnaryExpr : public Expr{
     std::any accept(std::shared_ptr<Visitor> visitor) const  override;
 };
 
-
-
+class Visitor{
+   public:
+    virtual std::any visitBinaryExpr(const BinaryExpr* expr) const = 0;
+    virtual std::any visitGroupingExpr(const GroupingExpr* expr) const = 0;
+    virtual std::any visitLiteralExpr(const LiteralExpr* expr) const = 0;
+    virtual std::any visitUnaryExpr(const UnaryExpr* expr) const = 0;
+};
 
 #endif
-
-
-
