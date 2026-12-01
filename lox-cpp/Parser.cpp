@@ -12,7 +12,7 @@ std::shared_ptr<Expr> Parser::equality(){
     std::shared_ptr<Expr> expr = comparison();
 
     while(match({BANG_EQUAL, EQUAL_EQUAL})){
-        Token op = previous();
+        Token op = advance();
         std::shared_ptr<Expr> right = comparison();
         expr.reset(new BinaryExpr(expr, op, right));
     }
@@ -23,7 +23,7 @@ std::shared_ptr<Expr> Parser::equality(){
 std::shared_ptr<Expr> Parser::comparison(){
     std::shared_ptr expr = term();
     while(match({GREATER, GREATER_EQUAL, LESS, LESS_EQUAL})){
-        Token op = previous();
+        Token op = advance();
         std::shared_ptr<Expr> right = term();
         expr.reset(new BinaryExpr(expr, op, right));
     }
@@ -34,7 +34,7 @@ std::shared_ptr<Expr> Parser::comparison(){
 std::shared_ptr<Expr> Parser::term(){
     std::shared_ptr<Expr> expr = factor();
     while(match({PLUS, MINUS})){
-        Token op = previous();
+        Token op = advance();
         std::shared_ptr<Expr> right = factor();
         expr.reset(new BinaryExpr(expr, op, right));
     }
@@ -45,7 +45,7 @@ std::shared_ptr<Expr> Parser::term(){
 std::shared_ptr<Expr> Parser::factor(){
     std::shared_ptr<Expr> expr = unary();
     while(match({SLASH, STAR})){
-        Token op = previous();
+        Token op = advance();
         std::shared_ptr<Expr> right = unary();
         expr.reset(new BinaryExpr(expr, op, right));
     }
@@ -56,7 +56,7 @@ std::shared_ptr<Expr> Parser::factor(){
 std::shared_ptr<Expr> Parser::unary(){
     std::shared_ptr<Expr> expr;
     if(match({BANG, MINUS})){
-        Token op = previous();
+        Token op = advance();
         std::shared_ptr<Expr> right = unary();
         expr.reset(new UnaryExpr(op, right));
         return expr;
@@ -66,20 +66,46 @@ std::shared_ptr<Expr> Parser::unary(){
 }
 
 std::shared_ptr<Expr> Parser::primary(){
-    // primary        → NUMBER | STRING | "true" | "false" | "nil"
-    //            | "(" expression ")" ;
+
     std::shared_ptr<Expr> expr;
-    if(match({NUMBER, STRING, TRUE, FALSE, NIL})){
-        expr.reset(new LiteralExpr(previous()));
-        return expr;
+    switch(peek().type){
+        case NUMBER:
+            expr.reset(new LiteralExpr(consume(NUMBER, "Expect expression.")));
+            return expr;
+        case STRING:
+            expr.reset(new LiteralExpr(consume(STRING, "Expect expression.")));
+            return expr;
+        case TRUE:
+            expr.reset(new LiteralExpr(consume(TRUE, "Expect expression.")));
+            return expr;
+        case FALSE:
+            expr.reset(new LiteralExpr(consume(FALSE, "Expect expression.")));
+            return expr;
+        case NIL:
+            expr.reset(new LiteralExpr(consume(NIL, "Expect expression.")));
+            return expr;
+        case LEFT_PAREN:
+            expr = expression();
+            consume(RIGHT_PAREN, "Expect ')' after expression.");
+            expr.reset(new GroupingExpr(expr));
+            return expr;
+        default:
+            throw error(peek(), "Expect expression.");
+        
+        
     }
-    if(match({LEFT_PAREN})){
-        expr = expression();
-        consume(RIGHT_PAREN, "Expect ')' after expression.");
-        expr.reset(new GroupingExpr(expr));
-        return primary();
-    }
-    throw error(peek(), "Expect expression.");
+    // if(match({NUMBER, STRING, TRUE, FALSE, NIL})){
+    //     expr.reset(new LiteralExpr(previous()));
+    //     return expr;
+    // }
+    // if(match({LEFT_PAREN})){
+    //     expr = expression();
+    //     consume(RIGHT_PAREN, "Expect ')' after expression.");
+    //     expr.reset(new GroupingExpr(expr));
+    //     return expr;
+    // }
+
+    // throw error(peek(), "Expect expression.");
     
 }
 
@@ -111,10 +137,10 @@ void Parser::synchronize(){
         case RETURN:
             return;
         default:
-            break;
+             advance();
         }
 
-        advance();
+       
     }
 }
   
@@ -138,7 +164,7 @@ Token Parser::advance(){
 }
 
 bool Parser::isAtEnd(){
-    return peek().type != EOF_;
+    return peek().type == EOF_;
 }
 
 Token Parser::peek(){

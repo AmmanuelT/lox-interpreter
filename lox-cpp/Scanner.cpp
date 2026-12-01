@@ -112,7 +112,7 @@ void Scanner::addToken(TokenType type){
 }
 
 void Scanner::addToken(TokenType type, std::any literal){
-    std::string text = source.substr(start, current);
+    std::string text = source.substr(start, current - start);
     tokens.push_back(Token(type, text, literal, line));
 }
 
@@ -131,7 +131,7 @@ void Scanner::string() {
     advance();
 
     // Trim the surrounding quotes.
-    std::string value = source.substr(start + 1, current - 1);
+    std::string value = source.substr(start + 1, current - start - 2);
     addToken(STRING, value);
   }
 
@@ -143,7 +143,7 @@ void Scanner::number() {
         while (isdigit(peek())) advance();
     }
     // Trim the surrounding quotes.
-    std::string value = source.substr(start, current);
+    std::string value = source.substr(start, current - start);
     addToken(NUMBER, value);
 }
 
@@ -168,7 +168,7 @@ std::unordered_map<std::string, TokenType> keywords = {
 
 void Scanner::identifier(){
     while(isalpha(peek())) advance();
-    std::string value = source.substr(start, current);
+    std::string value = source.substr(start, current - start);
     if(keywords.find(value) != keywords.end()){
         addToken(keywords.at(value));
     } else {

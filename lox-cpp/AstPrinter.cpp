@@ -23,7 +23,8 @@ std::any AstPrinter::visitGroupingExpr(const GroupingExpr* expr) const{
 
 
 std::any AstPrinter::visitLiteralExpr(const LiteralExpr* expr) const{
-    return std::any_cast<std::string>(expr->value.literal);
+    Token t = expr->value;
+    return t.toString();
 }
 
 

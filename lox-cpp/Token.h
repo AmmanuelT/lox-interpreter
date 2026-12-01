@@ -13,7 +13,7 @@ public:
     Token(TokenType type, std::string lexeme, int line);
     Token(TokenType type, std::string lexeme,std::any literal, int line);
     std::string toString();
-    std::string literalToString();
+    std::string literalToString() const;
 };
 
 #endif

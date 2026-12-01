@@ -14,16 +14,16 @@ Token::Token(TokenType type, std::string lexeme,std::any literal, int line)
 
 std::string Token::toString() 
 { 
-    return ::toString(type) + ", lexeme: '" + lexeme +"', literal: '" + literalToString();
+    return ::toString(type) + ", lexeme: '" + lexeme +"', literal: '" + literalToString()+"'";
 }
 
-std::string Token::literalToString(){
+std::string Token::literalToString() const{
     // inspired by eliasdaler
     switch (type) {
         case TokenType::STRING:
             return std::any_cast<std::string>(literal);
         case TokenType::NUMBER:
-            return std::to_string(std::any_cast<double>(literal));
+            return std::any_cast<std::string>(literal);
         default:
             return "";
     }

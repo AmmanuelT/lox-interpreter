@@ -20,17 +20,14 @@ void Lox::run(std::string source){
     Scanner scanner(source);
     std::vector<Token> tokens = scanner.scanTokens();
 
-    // for (Token token: tokens){
-    //    std::cout << token.toString() << std:: endl;
-    // }
-
     Parser parser(tokens);
-    std::shared_ptr<Expr> expression = parser.parse();
 
-    // Stop if there was a syntax error.
+    std::shared_ptr<Expr> expressions = parser.parse();
+
     if (hadError) return;
+
     AstPrinter printer;
-    printer.print(expression);
+    std::cout << printer.print(expressions) << std::endl;
 }
 
 std::string Lox::readFile(std::string path) {
