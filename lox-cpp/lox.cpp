@@ -80,7 +80,7 @@ void Lox::main(int argc, char* argv[]){
         if (strcmp(argv[1], "testParser") == 0){
             Test();
         }  else{
-         //runFile(argv[0]);
+         runFile(argv[0]);
         }
     } else{
         runPrompt();

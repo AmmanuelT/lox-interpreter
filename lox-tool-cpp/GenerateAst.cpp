@@ -3,11 +3,12 @@
 #include <ostream>
 #include <string>
 #include <algorithm>
+#include <vector>
 
 std::vector<std::string> classes = {
 "Binary   : std::shared_ptr<Expr> left, Token op, std::shared_ptr<Expr> right",
 "Grouping : std::shared_ptr<Expr> expression",
-"Literal  : std::string value",
+"Literal  : Token value",
 "Unary    : Token op, std::shared_ptr<Expr> right"
 };
 
@@ -45,15 +46,17 @@ std::vector<std::vector<std::string>> splitAttributes(std::string str){
     return attributes;
 }
 
-std::string generateDerived(std::string baseName, std::string className, std::vector<std::vector<std::string>> attributes){
-    std::string classDeclaration = "class " + className + baseName + " : public " + baseName + "{\n";
-    std::string classAttributes = "    public:\n";
+void generateDerived(std::ostream& output, std::string& baseName, std::string& derivedName, std::vector<std::vector<std::string>>& attributes){
+    
+    output << "class " + derivedName + baseName + " : public " + baseName + "{\n";
+    output << "    public:\n";
+    // Attributes
     for (std::vector<std::string> attribute: attributes){
-        classAttributes += "    const " + attribute[0] + " " + attribute[1] +";\n";
+        output << "    const " + attribute[0] + " " + attribute[1] +";\n";
     }
 
-    std::string classConstructor = "    " + className + baseName + "(";
-
+    //Constructor
+    output << "    " + derivedName + baseName;
     if (attributes.size() > 0){
         std::string memberInitialization = "";
         std::string classConstructorParameters = "";
@@ -63,73 +66,113 @@ std::string generateDerived(std::string baseName, std::string className, std::ve
             classConstructorParameters += attribute[0] + " " + attribute[1];
             memberInitialization += attribute[1] + "(" + attribute[1] + ")";
         }
-        classConstructor += classConstructorParameters + "):\n";
-        classConstructor += "    " + memberInitialization + "\n";
+        output << "(" + classConstructorParameters + "):\n";
+        output << "    " + memberInitialization + "\n";
+    } else {
+        output << "()";
     }
-    classConstructor += "    {}\n";
-    std::string acceptMethod = "    std::any accept(std::shared_ptr<Visitor> visitor) const  override;\n";
+    output << "    {}\n";
 
-    return classDeclaration + classAttributes + classConstructor + acceptMethod+"};\n\n";
+    // Methods
+    output << "    std::any accept(std::shared_ptr<Visitor> visitor) const  override;\n";
+    output << "};\n\n";
 
 }
 
-std::string defineVisitor( std::string baseName, std::vector<std::string> types){
-    std::string classDeclaration = "class Visitor{\n";
-    classDeclaration += "   public:\n";
-    std::string typeMethods = "";
-    for (std::string str: types){
-        std::string type = strip(str.substr(0,str.find(':')));
-        typeMethods += "    virtual std::any visit" + type + baseName + "(const " + type + baseName + "* expr) const = 0;\n";
+void defineVisitor(std::ostream& output, std::string& baseName, std::unordered_map<std::string, std::vector<std::vector<std::string>>>& types){
+    output << "class Visitor{\n";
+    output << "   public:\n";
+
+    std::unordered_map<std::string, std::vector<std::vector<std::string>>>::iterator it = types.begin();
+    while (it != types.end()){
+        std::string typeName = it->first;
+        output << "    virtual std::any visit" + typeName + baseName + "(const " + typeName  + baseName + "* expr) const = 0;\n";
+        it++;
     }
-    
-    return classDeclaration + typeMethods + "};\n\n";
+
+    output << "};\n\n";
+
 };
 
-void defineAst(std::string outputDir, std::string baseName, std::vector<std::string> types){
-    std::string path = "../" + outputDir + ".h";
-    std::ofstream file(path, std::ios::out);
-    file << "#ifndef EXPR_H\n";
-    file << "#define EXPR_H\n";
-    file << "#include \"Token.h\"\n";
-    file << "#include <any>\n";
-    file << "#include <iostream>\n\n";
-    file << "class Visitor; \n\n";
-    file << "class " + baseName + " {\n";
-    file << "    public:\n";
-    file << "    virtual std::any accept(std::shared_ptr<Visitor> visitor) const = 0;\n";
-    file << "};\n\n";
-    
+void defineAstCpp(std::ostream& output, std::string baseName, std::string& headerFileName, std::unordered_map<std::string, std::vector<std::vector<std::string>>>& types){
+    output << "#include \""+ headerFileName + "\"\n\n";
 
-    for (std::string str: types){
-        std::string type = strip(str.substr(0,str.find(':')));
-        std::vector<std::vector<std::string>> attributes = splitAttributes(str.substr(str.find(':') + 1, str.size()));
-        file << generateDerived(baseName, type, attributes);
+    std::unordered_map<std::string, std::vector<std::vector<std::string>>>::iterator it = types.begin();
+    while (it != types.end()){
+        std::string typeName = it->first;
+        output << "std::any " + typeName + baseName + "::accept(std::shared_ptr<Visitor> visitor) const{\n";
+        output<< "     return visitor->visit"+ typeName + baseName + "(this);\n};\n";
+        it++;
     }
-    
-    file << defineVisitor(baseName, types);
-    file << "#endif";
-    file.close();
 
-
-    path = "../" + outputDir +".cpp";
-    std::ofstream cppFile(path, std::ios::out);
-    cppFile << "#include \""+ outputDir + ".h\"\n\n";
-    for (std::string str: types){
-        std::string type = strip(str.substr(0,str.find(':')));
-        cppFile << "std::any " + type + baseName + "::accept(std::shared_ptr<Visitor> visitor) const{\n";
-        cppFile << "     return visitor->visit"+ type + baseName + "(this);\n};\n";
-    }
 }
 
+void defineAstHeader(std::ostream& output, std::string baseName, std::unordered_map<std::string, std::vector<std::vector<std::string>>>& types){
 
+
+    output << "#ifndef EXPR_H\n";
+    output << "#define EXPR_H\n";
+    output << "#include \"Token.h\"\n";
+    output << "#include <any>\n";
+    output << "class Visitor; \n\n";
+    output << "class " + baseName + " {\n";
+    output << "    public:\n";
+    output << "    virtual std::any accept(std::shared_ptr<Visitor> visitor) const = 0;\n";
+    output << "};\n\n";
+    
+    
+    std::unordered_map<std::string, std::vector<std::vector<std::string>>>::iterator it = types.begin();
+    while (it != types.end()){
+        std::string typeName = it->first;
+        std::vector<std::vector<std::string>> typeAttributes = it->second;
+        generateDerived(output,baseName, typeName, typeAttributes);
+        it++;
+    }
+    output << "\n\n";
+
+    defineVisitor(output, baseName, types);
+    
+    output << "\n\n";
+    output << "#endif";
+}
+
+std::unordered_map<std::string, std::vector<std::vector<std::string>>> getDerivedClasses(std::vector<std::string> classConfigs){
+
+    std::unordered_map<std::string, std::vector<std::vector<std::string>>> typeInfo;
+    for (std::string str: classConfigs){
+        std::string type = strip(str.substr(0,str.find(':')));
+        std::vector<std::vector<std::string>> attributes = splitAttributes(str.substr(str.find(':') + 1, str.size()));
+        typeInfo[type] = attributes;
+    }
+
+    return typeInfo;
+    
+}
 
 int main(int argc, char* argv[]){
+    std::unordered_map<std::string, std::vector<std::vector<std::string>>> typeInfo = getDerivedClasses(classes);
+    
     if (argc == 1 ){
-        std::cerr << "Usage: generate_ast <output directory>" << std::endl;
-        return 1;
+        std::string outputDir = "/this/is/a/test";
+        std::string headerFileName = outputDir.substr(outputDir.find_last_of('/') + 1) + ".h";
+        defineAstHeader(std::cout, "Expr", typeInfo);
+        defineAstCpp(std::cout, "Expr", headerFileName, typeInfo);
+    } else {
+        std::string outputDir = argv[1];
+        std::unordered_map<std::string, std::vector<std::vector<std::string>>> typeInfo = getDerivedClasses(classes);
+        
+        std::string headerPath = "../" + outputDir + ".h";
+        std::ofstream headerFile(headerPath, std::ios::out);
+        defineAstHeader(headerFile, "Expr", typeInfo);
+        headerFile.close();
+
+
+        std::string headerFileName = outputDir.substr(outputDir.find_last_of('/') + 1) + ".h";
+        std::string cppPath = "../" + outputDir + ".cpp";
+        std::ofstream cppFile(cppPath, std::ios::out);
+        defineAstCpp(cppFile, "Expr", headerFileName, typeInfo);
+        cppFile.close();
     }
-    std::string outputDir = argv[1];
-    defineAst(outputDir, "Expr", classes);
 
 }
 
