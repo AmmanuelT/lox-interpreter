@@ -131,7 +131,7 @@ void Scanner::string() {
     advance();
 
     // Trim the surrounding quotes.
-    std::string value = source.substr(start + 1, current - start - 2);
+    std::any value = std::make_any<std::string>(source.substr(start + 1, current - start - 2));
     addToken(STRING, value);
   }
 
@@ -143,7 +143,7 @@ void Scanner::number() {
         while (isdigit(peek())) advance();
     }
     // Trim the surrounding quotes.
-    std::string value = source.substr(start, current - start);
+    std::any value = std::make_any<double>(stod(source.substr(start, current - start)));
     addToken(NUMBER, value);
 }
 

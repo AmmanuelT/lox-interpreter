@@ -23,7 +23,7 @@ std::string Token::literalToString() const{
         case TokenType::STRING:
             return std::any_cast<std::string>(literal);
         case TokenType::NUMBER:
-            return std::any_cast<std::string>(literal);
+            return std::to_string(std::any_cast<double>(literal));
         default:
             return "";
     }
