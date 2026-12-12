@@ -22,7 +22,7 @@ void Lox::error(int line, std::string message){
 
 void Lox::runtimeError(RuntimeException error) const{
     std::cout << error.getMessage();
-    std::cout << "\n[line " + std::to_string(error.getToken().line) + "]";
+    std::cout << "\n[line " + std::to_string(error.getToken().line) + "]"  << std::endl;
     Lox::hadRuntimeError = true;
 }
 
@@ -38,7 +38,7 @@ void Lox::run(std::string source){
 
     AstPrinter printer;
     Lox::interpreter.interpret(expressions);
-    std::cout << printer.print(expressions) << std::endl;
+    //std::cout << printer.print(expressions) << std::endl;
 }
 
 std::string Lox::readFile(std::string path) {
