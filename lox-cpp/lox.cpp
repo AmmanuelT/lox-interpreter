@@ -32,12 +32,12 @@ void Lox::run(std::string source){
 
     Parser parser(tokens);
 
-    std::shared_ptr<Expr> expressions = parser.parse();
+    std::vector<std::shared_ptr<Stmt>> statements = parser.parse();
 
     if (hadError) return;
 
-    AstPrinter printer;
-    Lox::interpreter.interpret(expressions);
+    //AstPrinter printer;
+    Lox::interpreter.interpret(statements);
     //std::cout << printer.print(expressions) << std::endl;
 }
 

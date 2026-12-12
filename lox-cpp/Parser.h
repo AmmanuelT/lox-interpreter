@@ -20,6 +20,9 @@ class Parser{
     std::vector<Token> tokens;
     int current = 0;
 
+    std::shared_ptr<Stmt> statement();
+    std::shared_ptr<Stmt> printStatement();
+    std::shared_ptr<Stmt> expressionStatement();
     std::shared_ptr<Expr> expression();
     std::shared_ptr<Expr> equality();
     std::shared_ptr<Expr> comparison();
@@ -41,7 +44,7 @@ class Parser{
     Parser(std::vector<Token> tokens):
     tokens(tokens)
     {};
-    std::shared_ptr<Expr> parse();
+    std::vector<std::shared_ptr<Stmt>> parse();
 };
 
 #endif

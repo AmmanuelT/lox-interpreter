@@ -3,14 +3,37 @@
 #include <ostream>
 #include <string>
 #include <algorithm>
+#include <unordered_map>
 #include <vector>
+#include <map>
 
-std::vector<std::string> classes = {
-"Binary   : std::shared_ptr<Expr> left, Token op, std::shared_ptr<Expr> right",
-"Grouping : std::shared_ptr<Expr> expression",
-"Literal  : Token value",
-"Unary    : Token op, std::shared_ptr<Expr> right"
+std::map<std::string, std::vector<std::string>> classes {
+{"Expr",{
+            "Binary   : std::shared_ptr<Expr> left, Token op, std::shared_ptr<Expr> right",
+            "Grouping : std::shared_ptr<Expr> expression",
+            "Literal  : Token value",
+            "Unary    : Token op, std::shared_ptr<Expr> right"
+            }
+    }, 
+{"Stmt",{
+            "Expression : std::shared_ptr<Expr> expression",
+            "Print      : std::shared_ptr<Expr> expression"
+            }
+    }
 };
+
+std::vector<std::string> Stmt = {
+      "Expression : std::shared_ptr<Expr> expression",
+      "Print      : std::shared_ptr<Expr> expression"
+};
+
+std::string to_upper(std::string str){
+    std::string upper = "";
+    for (char c : str){
+        upper += std::toupper(c);
+    }
+    return upper;
+}
 
 std::vector<std::string> split(std::string str, std::string token){
     std::vector<std::string>result;
@@ -94,8 +117,8 @@ void defineVisitor(std::ostream& output, std::string& baseName, std::unordered_m
 
 };
 
-void defineAstCpp(std::ostream& output, std::string baseName, std::string& headerFileName, std::unordered_map<std::string, std::vector<std::vector<std::string>>>& types){
-    output << "#include \""+ headerFileName + "\"\n\n";
+void defineAstCpp(std::ostream& output, std::string baseName, std::unordered_map<std::string, std::vector<std::vector<std::string>>>& types){
+    output << "#include \""+ baseName + ".h" + "\"\n\n";
 
     std::unordered_map<std::string, std::vector<std::vector<std::string>>>::iterator it = types.begin();
     while (it != types.end()){
@@ -109,9 +132,9 @@ void defineAstCpp(std::ostream& output, std::string baseName, std::string& heade
 
 void defineAstHeader(std::ostream& output, std::string baseName, std::unordered_map<std::string, std::vector<std::vector<std::string>>>& types){
 
-
-    output << "#ifndef EXPR_H\n";
-    output << "#define EXPR_H\n";
+    std::string upperBaseName = to_upper(baseName);
+    output << "#ifndef " + upperBaseName +"_H\n";
+    output << "#define " + upperBaseName +"_H\n";
     output << "#include \"Token.h\"\n";
     output << "#include <any>\n";
     output << "class Visitor; \n\n";
@@ -149,29 +172,34 @@ std::unordered_map<std::string, std::vector<std::vector<std::string>>> getDerive
     
 }
 
-int main(int argc, char* argv[]){
-    std::unordered_map<std::string, std::vector<std::vector<std::string>>> typeInfo = getDerivedClasses(classes);
-    
-    if (argc == 1 ){
-        std::string outputDir = "/this/is/a/test";
-        std::string headerFileName = outputDir.substr(outputDir.find_last_of('/') + 1) + ".h";
-        defineAstHeader(std::cout, "Expr", typeInfo);
-        defineAstCpp(std::cout, "Expr", headerFileName, typeInfo);
-    } else {
-        std::string outputDir = argv[1];
-        std::unordered_map<std::string, std::vector<std::vector<std::string>>> typeInfo = getDerivedClasses(classes);
-        
-        std::string headerPath = "../" + outputDir + ".h";
+void defineAst(std::string baseName, std::string outputDir){
+
+        std::unordered_map<std::string, std::vector<std::vector<std::string>>> typeInfo = getDerivedClasses(classes[baseName]);
+
+        std::string headerPath = outputDir + baseName + ".h";
         std::ofstream headerFile(headerPath, std::ios::out);
-        defineAstHeader(headerFile, "Expr", typeInfo);
+        defineAstHeader(headerFile, baseName, typeInfo);
         headerFile.close();
 
 
-        std::string headerFileName = outputDir.substr(outputDir.find_last_of('/') + 1) + ".h";
-        std::string cppPath = "../" + outputDir + ".cpp";
+        std::string headerFileName = baseName + ".h";
+        std::string cppPath = outputDir + baseName + ".cpp";
         std::ofstream cppFile(cppPath, std::ios::out);
-        defineAstCpp(cppFile, "Expr", headerFileName, typeInfo);
+        defineAstCpp(cppFile, baseName, typeInfo);
         cppFile.close();
+};
+
+int main(int argc, char* argv[]){
+    
+    
+    if (argc == 3 ){
+        std::string baseName = argv[2];
+        std::unordered_map<std::string, std::vector<std::vector<std::string>>> typeInfo = getDerivedClasses(classes[baseName]);
+        defineAstHeader(std::cout, baseName, typeInfo);
+        defineAstCpp(std::cout, baseName, typeInfo);
+    } else {
+        defineAst("Expr", "lox-cpp/");
+        defineAst("Stmt", "lox-cpp/");
     }
 
 }

@@ -49,6 +49,15 @@ std::string AstPrinter::parenthesize(const std::vector<std::shared_ptr<Expr>>& e
     return builder;
 }
 
+std::any AstPrinter::visitPrintStmt(const PrintStmt* stmt) const {
+      return "";
+};
+
+std::any AstPrinter::visitExpressionStmt(const ExpressionStmt* stmt) const {
+    std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);
+    return stmt->expression->accept(visitor);
+};
+
 void Test() {
     std::shared_ptr<Expr> expression;
     expression.reset((new BinaryExpr(

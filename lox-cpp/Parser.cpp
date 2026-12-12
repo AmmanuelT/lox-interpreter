@@ -1,8 +1,35 @@
 #include "Parser.h"
 #include "Expr.h"
+#include "Stmt.h"
 #include "Token.h"
 #include "TokenType.h"
 #include "lox.h"
+#include <vector>
+
+
+std::shared_ptr<Stmt> Parser::statement() {
+    if (match({PRINT})) return printStatement();
+    return expressionStatement();
+}
+
+
+std::shared_ptr<Stmt> Parser::printStatement() {
+    consume(PRINT, "");
+    std::shared_ptr<Expr> value = expression();
+    consume(SEMICOLON, "Expect ';' after value.");
+    std::shared_ptr<Stmt> stmt;
+    stmt.reset(new PrintStmt(value));
+    return stmt;
+}
+
+std::shared_ptr<Stmt> Parser::expressionStatement() {
+    std::shared_ptr<Expr> expr = expression();
+    consume(SEMICOLON, "Expect ';' after expression.");
+    std::shared_ptr<Stmt> stmt;
+    stmt.reset(new ExpressionStmt(expr));
+    return stmt;
+}
+
 
 std::shared_ptr<Expr> Parser::expression(){
     return equality();
@@ -175,10 +202,12 @@ Token Parser::previous(){
     return tokens[current - 1];
 }
 
-std::shared_ptr<Expr> Parser::parse(){
-    try {
-        return expression();
-    } catch (ParserException error) {
-        return nullptr;
+std::vector<std::shared_ptr<Stmt>> Parser::parse() {
+    std::vector<std::shared_ptr<Stmt>> statements;
+
+    while (!isAtEnd()) {
+        statements.push_back(statement());
     }
+
+    return statements; 
 }

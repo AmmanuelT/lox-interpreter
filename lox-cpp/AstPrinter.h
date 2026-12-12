@@ -17,7 +17,14 @@ class AstPrinter : public Visitor{
 
   std::any visitUnaryExpr(const UnaryExpr* expr) const override;
 
+  std::any visitPrintStmt(const PrintStmt* stmt) const override;
+
+  std::any visitExpressionStmt(const ExpressionStmt* stmt) const override;
+
+
   std::string parenthesize(const std::vector<std::shared_ptr<Expr>> & exprs, std::string name) const;
+
+
 
 };
 

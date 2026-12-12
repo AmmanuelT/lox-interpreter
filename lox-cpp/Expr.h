@@ -1,7 +1,9 @@
 #ifndef EXPR_H
 #define EXPR_H
+#include "Stmt.h"
 #include "Token.h"
 #include <any>
+
 class Visitor; 
 
 class Expr {
@@ -56,6 +58,8 @@ class Visitor{
     virtual std::any visitGroupingExpr(const GroupingExpr* expr) const = 0;
     virtual std::any visitLiteralExpr(const LiteralExpr* expr) const = 0;
     virtual std::any visitBinaryExpr(const BinaryExpr* expr) const = 0;
+    virtual std::any visitPrintStmt(const PrintStmt* stmt) const = 0;
+    virtual std::any visitExpressionStmt(const ExpressionStmt* stmt) const = 0;
 };
 
 
