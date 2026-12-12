@@ -1,11 +1,39 @@
 #include "Parser.h"
-#include "Expr.h"
-#include "Stmt.h"
+#include "Ast.h"
 #include "Token.h"
 #include "TokenType.h"
 #include "lox.h"
+#include <cstddef>
+#include <memory>
 #include <vector>
 
+
+
+std::optional<std::shared_ptr<Stmt>> Parser::declaration() {
+
+    try{
+        if (match({VAR})) return varDeclaration();
+        return statement();
+    }catch (ParserException error){
+        synchronize();
+        return std::nullopt;
+    }
+
+}
+
+std::shared_ptr<Stmt> Parser::varDeclaration(){
+    advance();
+    Token name = consume(IDENTIFIER, "Expected variable name.");
+    std::shared_ptr<Expr> initializer;
+    if(match({EQUAL})){
+        advance();
+        initializer = expression();
+    }
+    consume(SEMICOLON, "Expect ';' after variable declaration.");
+    std::shared_ptr<Stmt> stmt;
+    stmt.reset(new VarStmt(name, initializer));
+    return stmt;
+}
 
 std::shared_ptr<Stmt> Parser::statement() {
     if (match({PRINT})) return printStatement();
@@ -14,7 +42,7 @@ std::shared_ptr<Stmt> Parser::statement() {
 
 
 std::shared_ptr<Stmt> Parser::printStatement() {
-    consume(PRINT, "");
+    advance();
     std::shared_ptr<Expr> value = expression();
     consume(SEMICOLON, "Expect ';' after value.");
     std::shared_ptr<Stmt> stmt;
@@ -29,6 +57,7 @@ std::shared_ptr<Stmt> Parser::expressionStatement() {
     stmt.reset(new ExpressionStmt(expr));
     return stmt;
 }
+
 
 
 std::shared_ptr<Expr> Parser::expression(){
@@ -96,6 +125,9 @@ std::shared_ptr<Expr> Parser::primary(){
 
     std::shared_ptr<Expr> expr;
     switch(peek().type){
+        case IDENTIFIER:
+            expr.reset(new VariableExpr(consume(IDENTIFIER, "Expect expression.")));
+            return expr;
         case NUMBER:
             expr.reset(new LiteralExpr(consume(NUMBER, "Expect expression.")));
             return expr;
@@ -206,7 +238,11 @@ std::vector<std::shared_ptr<Stmt>> Parser::parse() {
     std::vector<std::shared_ptr<Stmt>> statements;
 
     while (!isAtEnd()) {
-        statements.push_back(statement());
+        std::optional<std::shared_ptr<Stmt>> stmt = declaration();
+        if(stmt.has_value()){
+            statements.push_back(stmt.value());
+        }
+        
     }
 
     return statements; 

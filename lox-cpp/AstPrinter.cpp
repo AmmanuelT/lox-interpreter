@@ -1,4 +1,4 @@
-#include "Expr.h"
+#include "Ast.h"
 #include "Token.h"
 #include "TokenType.h"
 #include "AstPrinter.h"
@@ -34,6 +34,11 @@ std::any AstPrinter::visitUnaryExpr(const UnaryExpr* expr)  const{
     return parenthesize( exprs, name);
 }
 
+std::any AstPrinter::visitVariableExpr(const VariableExpr* expr) const {
+    Token t = expr->name;
+    return t.toString();
+}
+
 std::string AstPrinter::parenthesize(const std::vector<std::shared_ptr<Expr>>& exprs, std::string name)const{
     std::string builder ;
     std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);
@@ -52,6 +57,11 @@ std::string AstPrinter::parenthesize(const std::vector<std::shared_ptr<Expr>>& e
 std::any AstPrinter::visitPrintStmt(const PrintStmt* stmt) const {
       return "";
 };
+
+
+std::any AstPrinter::visitVarStmt(const VarStmt* stmt){
+    return "";
+}
 
 std::any AstPrinter::visitExpressionStmt(const ExpressionStmt* stmt) const {
     std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);

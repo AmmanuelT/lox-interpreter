@@ -12,12 +12,15 @@ std::map<std::string, std::vector<std::string>> classes {
             "Binary   : std::shared_ptr<Expr> left, Token op, std::shared_ptr<Expr> right",
             "Grouping : std::shared_ptr<Expr> expression",
             "Literal  : Token value",
-            "Unary    : Token op, std::shared_ptr<Expr> right"
+            "Unary    : Token op, std::shared_ptr<Expr> right",
+            "Variable : Token name",
+            "Assign   : Token name, std::shared_ptr<Expr> value"
             }
     }, 
 {"Stmt",{
             "Expression : std::shared_ptr<Expr> expression",
-            "Print      : std::shared_ptr<Expr> expression"
+            "Print      : std::shared_ptr<Expr> expression",
+            "Var        : Token name, std::shared_ptr<Expr> initializer"
             }
     }
 };
@@ -31,6 +34,14 @@ std::string to_upper(std::string str){
     std::string upper = "";
     for (char c : str){
         upper += std::toupper(c);
+    }
+    return upper;
+}
+
+std::string to_lower(std::string str){
+    std::string upper = "";
+    for (char c : str){
+        upper += std::tolower(c);
     }
     return upper;
 }
@@ -102,20 +113,7 @@ void generateDerived(std::ostream& output, std::string& baseName, std::string& d
 
 }
 
-void defineVisitor(std::ostream& output, std::string& baseName, std::unordered_map<std::string, std::vector<std::vector<std::string>>>& types){
-    output << "class Visitor{\n";
-    output << "   public:\n";
 
-    std::unordered_map<std::string, std::vector<std::vector<std::string>>>::iterator it = types.begin();
-    while (it != types.end()){
-        std::string typeName = it->first;
-        output << "    virtual std::any visit" + typeName + baseName + "(const " + typeName  + baseName + "* expr) const = 0;\n";
-        it++;
-    }
-
-    output << "};\n\n";
-
-};
 
 void defineAstCpp(std::ostream& output, std::string baseName, std::unordered_map<std::string, std::vector<std::vector<std::string>>>& types){
     output << "#include \""+ baseName + ".h" + "\"\n\n";
@@ -132,12 +130,6 @@ void defineAstCpp(std::ostream& output, std::string baseName, std::unordered_map
 
 void defineAstHeader(std::ostream& output, std::string baseName, std::unordered_map<std::string, std::vector<std::vector<std::string>>>& types){
 
-    std::string upperBaseName = to_upper(baseName);
-    output << "#ifndef " + upperBaseName +"_H\n";
-    output << "#define " + upperBaseName +"_H\n";
-    output << "#include \"Token.h\"\n";
-    output << "#include <any>\n";
-    output << "class Visitor; \n\n";
     output << "class " + baseName + " {\n";
     output << "    public:\n";
     output << "    virtual std::any accept(std::shared_ptr<Visitor> visitor) const = 0;\n";
@@ -152,11 +144,8 @@ void defineAstHeader(std::ostream& output, std::string baseName, std::unordered_
         it++;
     }
     output << "\n\n";
-
-    defineVisitor(output, baseName, types);
-    
     output << "\n\n";
-    output << "#endif";
+    
 }
 
 std::unordered_map<std::string, std::vector<std::vector<std::string>>> getDerivedClasses(std::vector<std::string> classConfigs){
@@ -172,20 +161,63 @@ std::unordered_map<std::string, std::vector<std::vector<std::string>>> getDerive
     
 }
 
-void defineAst(std::string baseName, std::string outputDir){
+void defineAst(std::string outputDir){
 
-        std::unordered_map<std::string, std::vector<std::vector<std::string>>> typeInfo = getDerivedClasses(classes[baseName]);
-
-        std::string headerPath = outputDir + baseName + ".h";
+        std::string headerPath = outputDir + "Ast.h";
         std::ofstream headerFile(headerPath, std::ios::out);
-        defineAstHeader(headerFile, baseName, typeInfo);
+
+        headerFile << "#ifndef AST_H\n";
+        headerFile << "#define AST_H\n";
+        headerFile << "#include \"Token.h\"\n";
+        headerFile << "#include <any>\n";
+        headerFile << "class Visitor; \n\n";
+        
+        std::vector<std::pair<std::string,std::unordered_map<std::string, std::vector<std::vector<std::string>>>>> typeInfo;
+        
+        std::map<std::string, std::vector<std::string>>::iterator it;
+        for (it = classes.begin(); it != classes.end(); it++){
+            std::string baseName = it->first;
+            std::unordered_map<std::string, std::vector<std::vector<std::string>>> derivedTypeInfo = getDerivedClasses(it->second);
+            typeInfo.push_back({baseName, derivedTypeInfo});
+        }
+        
+        
+        for (auto type : typeInfo){
+            std::string baseName = type.first;
+            defineAstHeader(headerFile, baseName, type.second);            
+        }
+
+        headerFile << "class Visitor{\n";
+        headerFile << "   public:\n";
+        
+        for (auto type : typeInfo){
+            std::string baseName = type.first;
+            std::string baseNameLower = to_lower(baseName);
+            std::unordered_map<std::string, std::vector<std::vector<std::string>>> types = type.second;
+            std::unordered_map<std::string, std::vector<std::vector<std::string>>>::iterator typeIt;
+            for(typeIt = types.begin(); typeIt!= types.end(); typeIt++){
+                std::string typeName = typeIt->first;
+                headerFile << "    virtual std::any visit" + typeName + baseName + "(const " + typeName  + baseName + "* "+ baseNameLower + ") const = 0;\n";
+            }          
+        }
+
+        headerFile << "};\n\n";
+        headerFile << "#endif";
         headerFile.close();
 
-
-        std::string headerFileName = baseName + ".h";
-        std::string cppPath = outputDir + baseName + ".cpp";
+        std::string cppPath = outputDir + "Ast.cpp";
         std::ofstream cppFile(cppPath, std::ios::out);
-        defineAstCpp(cppFile, baseName, typeInfo);
+        cppFile << "#include \"Ast.h\"\n\n";
+        for (auto type : typeInfo){
+            std::string baseName = type.first;
+            std::unordered_map<std::string, std::vector<std::vector<std::string>>> types = type.second;
+            std::unordered_map<std::string, std::vector<std::vector<std::string>>>::iterator typeIt;
+            for(typeIt = types.begin(); typeIt!= types.end(); typeIt++){
+                std::string typeName = typeIt->first;
+                    cppFile << "std::any " + typeName + baseName + "::accept(std::shared_ptr<Visitor> visitor) const{\n";
+                    cppFile << "     return visitor->visit"+ typeName + baseName + "(this);\n};\n";
+            }   
+        }
         cppFile.close();
 };
 
@@ -198,9 +230,7 @@ int main(int argc, char* argv[]){
         defineAstHeader(std::cout, baseName, typeInfo);
         defineAstCpp(std::cout, baseName, typeInfo);
     } else {
-        defineAst("Expr", "lox-cpp/");
-        defineAst("Stmt", "lox-cpp/");
+        defineAst( "../lox-cpp/");
     }
-
 }
 

@@ -1,7 +1,7 @@
 #ifndef PARSER_H
 #define PARSER_H
 #include "Token.h"
-#include "Expr.h"
+#include "Ast.h"
 
 class ParserException : public std::exception {
 public:
@@ -20,6 +20,8 @@ class Parser{
     std::vector<Token> tokens;
     int current = 0;
 
+    std::optional<std::shared_ptr<Stmt>> declaration();
+    std::shared_ptr<Stmt> varDeclaration();
     std::shared_ptr<Stmt> statement();
     std::shared_ptr<Stmt> printStatement();
     std::shared_ptr<Stmt> expressionStatement();
