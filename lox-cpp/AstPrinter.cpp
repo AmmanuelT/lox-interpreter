@@ -39,6 +39,10 @@ std::any AstPrinter::visitVariableExpr(const VariableExpr* expr) const {
     return t.toString();
 }
 
+std::any AstPrinter::visitAssignExpr(const AssignExpr* expr) {
+    return "";
+}
+
 std::string AstPrinter::parenthesize(const std::vector<std::shared_ptr<Expr>>& exprs, std::string name)const{
     std::string builder ;
     std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);
@@ -60,6 +64,10 @@ std::any AstPrinter::visitPrintStmt(const PrintStmt* stmt) const {
 
 
 std::any AstPrinter::visitVarStmt(const VarStmt* stmt){
+    return "";
+}
+
+std::any AstPrinter::visitBlockStmt(const BlockStmt* stmt){
     return "";
 }
 

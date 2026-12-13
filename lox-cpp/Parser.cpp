@@ -37,9 +37,28 @@ std::shared_ptr<Stmt> Parser::varDeclaration(){
 
 std::shared_ptr<Stmt> Parser::statement() {
     if (match({PRINT})) return printStatement();
+    if (match({LEFT_BRACE})){
+        advance();
+        std::shared_ptr<Stmt> blck;
+        blck.reset(new BlockStmt(block()));
+        return blck;
+    }
     return expressionStatement();
 }
 
+std::vector<std::shared_ptr<Stmt>>Parser::block() {
+    std::vector<std::shared_ptr<Stmt>> statements;
+
+    while (!match({RIGHT_BRACE}) and !isAtEnd()) {
+        std::optional<std::shared_ptr<Stmt>> stmt = declaration();
+        if(stmt.has_value()){
+            statements.push_back(stmt.value());
+        }   
+    }
+    consume(RIGHT_BRACE, "Expect '}' after block.");
+    return statements;
+
+}
 
 std::shared_ptr<Stmt> Parser::printStatement() {
     advance();
@@ -59,9 +78,26 @@ std::shared_ptr<Stmt> Parser::expressionStatement() {
 }
 
 
-
 std::shared_ptr<Expr> Parser::expression(){
-    return equality();
+    return assignment();
+}
+
+std::shared_ptr<Expr> Parser::assignment(){
+    std::shared_ptr<Expr> eq = equality();
+
+    if(match({EQUAL})){
+       advance();
+       std::shared_ptr<Expr> value = comparison();
+
+       if(typeid(*eq) == typeid(VariableExpr)){
+        Token name = std::static_pointer_cast<VariableExpr>(eq)->name;
+        std::shared_ptr<Expr> assignment;
+        assignment.reset(new AssignExpr(name, value));
+        return assignment;
+       }
+    }
+
+    return eq;
 }
 
 std::shared_ptr<Expr> Parser::equality(){

@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 #include <map>
+#include <set>
 
 std::map<std::string, std::vector<std::string>> classes {
 {"Expr",{
@@ -19,11 +20,14 @@ std::map<std::string, std::vector<std::string>> classes {
     }, 
 {"Stmt",{
             "Expression : std::shared_ptr<Expr> expression",
+            "Block      : std::vector<std::shared_ptr<Stmt>> statements",
             "Print      : std::shared_ptr<Expr> expression",
             "Var        : Token name, std::shared_ptr<Expr> initializer"
             }
     }
 };
+
+std::set<std::string> nonConst = {"Assign", "Var", "Block"};
 
 std::vector<std::string> Stmt = {
       "Expression : std::shared_ptr<Expr> expression",
@@ -197,7 +201,11 @@ void defineAst(std::string outputDir){
             std::unordered_map<std::string, std::vector<std::vector<std::string>>>::iterator typeIt;
             for(typeIt = types.begin(); typeIt!= types.end(); typeIt++){
                 std::string typeName = typeIt->first;
-                headerFile << "    virtual std::any visit" + typeName + baseName + "(const " + typeName  + baseName + "* "+ baseNameLower + ") const = 0;\n";
+                headerFile << "    virtual std::any visit" + typeName + baseName + "(const " + typeName  + baseName + "* "+ baseNameLower + ")";
+                if(nonConst.find(typeName) == nonConst.end()){
+                    headerFile << " const";
+                }
+                headerFile << " = 0;\n";
             }          
         }
 

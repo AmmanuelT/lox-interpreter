@@ -19,6 +19,10 @@ class AstPrinter : public Visitor{
 
   std::any visitVariableExpr(const VariableExpr* expr) const override;
 
+  std::any visitAssignExpr(const AssignExpr* expr) override;
+  
+  std::any visitBlockStmt(const BlockStmt* stmt) override;
+
   std::any visitPrintStmt(const PrintStmt* stmt) const override;
 
   std::any visitExpressionStmt(const ExpressionStmt* stmt) const override;
