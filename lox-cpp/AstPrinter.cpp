@@ -27,6 +27,9 @@ std::any AstPrinter::visitLiteralExpr(const LiteralExpr* expr) const{
     return t.toString();
 }
 
+std::any AstPrinter::visitLogicalExpr(const LogicalExpr* expr) const{
+    return "";
+}
 
 std::any AstPrinter::visitUnaryExpr(const UnaryExpr* expr)  const{
     std::vector<std::shared_ptr<Expr>> exprs = { expr->right};
@@ -68,6 +71,14 @@ std::any AstPrinter::visitVarStmt(const VarStmt* stmt){
 }
 
 std::any AstPrinter::visitBlockStmt(const BlockStmt* stmt){
+    return "";
+}
+
+std::any AstPrinter::visitIfStmt(const IfStmt* stmt) const{
+    return "";
+}
+
+std::any AstPrinter::visitWhileStmt(const WhileStmt* stmt) const{
     return "";
 }
 

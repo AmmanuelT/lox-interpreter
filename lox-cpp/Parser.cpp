@@ -43,7 +43,39 @@ std::shared_ptr<Stmt> Parser::statement() {
         blck.reset(new BlockStmt(block()));
         return blck;
     }
+    if (match({IF})) return ifStatement();
+    if (match({WHILE})) return whileStatement();
     return expressionStatement();
+}
+
+
+std::shared_ptr<Stmt> Parser::ifStatement() {
+    std::shared_ptr<Stmt> stmt;
+    advance();
+    consume(LEFT_PAREN, "Expected '(' after if.");
+    std::shared_ptr<Expr> condition = expression();
+    consume(RIGHT_PAREN, "Expected ')' after if condition.");
+    std::shared_ptr<Stmt> thenBranch = statement();
+    std::shared_ptr<Stmt> elseBranch;
+    if(match({ELSE})){
+        advance();
+        elseBranch = statement();
+        stmt.reset(new IfStmt(condition, thenBranch, elseBranch));
+        return stmt;
+    }
+    stmt.reset(new IfStmt(condition, thenBranch, elseBranch));
+    return stmt;
+}
+
+std::shared_ptr<Stmt> Parser::whileStatement() {
+    std::shared_ptr<Stmt> stmt;
+    advance();
+    consume(LEFT_PAREN, "Expected '(' after while.");
+    std::shared_ptr<Expr> condition = expression();
+    consume(RIGHT_PAREN, "Expected ')' after while condition.");
+    std::shared_ptr<Stmt> body = statement();
+    stmt.reset(new WhileStmt(condition, body));
+    return stmt;
 }
 
 std::vector<std::shared_ptr<Stmt>>Parser::block() {
@@ -83,21 +115,43 @@ std::shared_ptr<Expr> Parser::expression(){
 }
 
 std::shared_ptr<Expr> Parser::assignment(){
-    std::shared_ptr<Expr> eq = equality();
+    std::shared_ptr<Expr> expr = orExpr();
 
     if(match({EQUAL})){
        advance();
        std::shared_ptr<Expr> value = comparison();
 
-       if(typeid(*eq) == typeid(VariableExpr)){
-        Token name = std::static_pointer_cast<VariableExpr>(eq)->name;
+       if(typeid(*expr) == typeid(VariableExpr)){
+        Token name = std::static_pointer_cast<VariableExpr>(expr)->name;
         std::shared_ptr<Expr> assignment;
         assignment.reset(new AssignExpr(name, value));
         return assignment;
        }
     }
 
-    return eq;
+    return expr;
+}
+
+std::shared_ptr<Expr> Parser::orExpr(){
+    std::shared_ptr<Expr> expr = andExpr();
+
+    while (match({OR})){
+        Token op = advance();
+        std::shared_ptr<Expr> right = andExpr();
+        expr.reset(new LogicalExpr(expr, op, right));
+    }
+    return expr;
+}
+
+std::shared_ptr<Expr> Parser::andExpr(){
+    std::shared_ptr<Expr> expr = equality();
+
+    while (match({AND})){
+        Token op = advance();
+        std::shared_ptr<Expr> right = equality();
+        expr.reset(new LogicalExpr(expr, op, right));
+    }
+    return expr;
 }
 
 std::shared_ptr<Expr> Parser::equality(){
@@ -189,18 +243,6 @@ std::shared_ptr<Expr> Parser::primary(){
         
         
     }
-    // if(match({NUMBER, STRING, TRUE, FALSE, NIL})){
-    //     expr.reset(new LiteralExpr(previous()));
-    //     return expr;
-    // }
-    // if(match({LEFT_PAREN})){
-    //     expr = expression();
-    //     consume(RIGHT_PAREN, "Expect ')' after expression.");
-    //     expr.reset(new GroupingExpr(expr));
-    //     return expr;
-    // }
-
-    // throw error(peek(), "Expect expression.");
     
 }
 

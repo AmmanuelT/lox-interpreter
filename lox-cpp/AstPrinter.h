@@ -15,12 +15,18 @@ class AstPrinter : public Visitor{
   
   std::any visitLiteralExpr(const LiteralExpr* expr) const override;
 
+  std::any visitLogicalExpr(const LogicalExpr* expr) const override;
+
   std::any visitUnaryExpr(const UnaryExpr* expr) const override;
 
   std::any visitVariableExpr(const VariableExpr* expr) const override;
 
   std::any visitAssignExpr(const AssignExpr* expr) override;
+
+  std::any visitIfStmt(const IfStmt* stmt) const override;
   
+  std::any visitWhileStmt(const WhileStmt* stmt) const override;
+
   std::any visitBlockStmt(const BlockStmt* stmt) override;
 
   std::any visitPrintStmt(const PrintStmt* stmt) const override;

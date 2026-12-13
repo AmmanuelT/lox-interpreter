@@ -15,11 +15,14 @@ std::map<std::string, std::vector<std::string>> classes {
             "Literal  : Token value",
             "Unary    : Token op, std::shared_ptr<Expr> right",
             "Variable : Token name",
-            "Assign   : Token name, std::shared_ptr<Expr> value"
+            "Assign   : Token name, std::shared_ptr<Expr> value",
+            "Logical  : std::shared_ptr<Expr> left, Token op, std::shared_ptr<Expr> right"
             }
     }, 
 {"Stmt",{
             "Expression : std::shared_ptr<Expr> expression",
+            "If         : std::shared_ptr<Expr> condition, std::shared_ptr<Stmt> thenBranch, std::optional<std::shared_ptr<Stmt>> elseBranch",
+            "While      : std::shared_ptr<Expr> condition, std::shared_ptr<Stmt> body",
             "Block      : std::vector<std::shared_ptr<Stmt>> statements",
             "Print      : std::shared_ptr<Expr> expression",
             "Var        : Token name, std::shared_ptr<Expr> initializer"
