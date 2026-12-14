@@ -5,6 +5,7 @@
 #include "lox.h"
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <vector>
 
 
@@ -45,9 +46,58 @@ std::shared_ptr<Stmt> Parser::statement() {
     }
     if (match({IF})) return ifStatement();
     if (match({WHILE})) return whileStatement();
+    if (match({FOR})) return forStatement();
     return expressionStatement();
 }
 
+// forStmt        → "for" "(" ( varDecl | exprStmt | ";" )
+//                  expression? ";"
+//                  expression? ")" statement ;
+std::shared_ptr<Stmt> Parser::forStatement(){
+    advance();
+    consume(LEFT_PAREN, "Expected '(' after for.");
+
+    std::optional<std::shared_ptr<Stmt>> initializer;
+    if(!match({SEMICOLON})){
+        if(match({VAR})){
+             initializer = varDeclaration();
+        } else {
+             initializer = expressionStatement();
+        }
+    }
+
+    std::optional<std::shared_ptr<Expr>> condition;
+    if(!match({SEMICOLON})){
+        condition = expression();
+    }
+    consume(SEMICOLON, "Expected ';' after condition");
+
+    std::optional<std::shared_ptr<Expr>> increment;
+    if(!match({SEMICOLON})){
+        increment = expression();
+    }
+    consume(RIGHT_PAREN, "Expected ')'");
+
+    std::shared_ptr<Stmt> body = statement();
+
+    if(increment.has_value()){
+        std::shared_ptr<Stmt> incr;
+        incr.reset(new ExpressionStmt(increment.value()));
+        std::vector<std::shared_ptr<Stmt>> newBody = {body, incr};
+        body.reset(new BlockStmt(newBody));
+    }
+
+    if(condition.has_value()){
+        body.reset(new WhileStmt(condition.value(), body));
+    }
+
+    if(initializer.has_value()){
+        std::vector<std::shared_ptr<Stmt>> newBody = {initializer.value(), body};
+        body.reset(new BlockStmt(newBody));
+    }
+
+    return body;
+}
 
 std::shared_ptr<Stmt> Parser::ifStatement() {
     std::shared_ptr<Stmt> stmt;

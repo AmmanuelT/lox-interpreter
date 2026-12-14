@@ -37,6 +37,7 @@ void Lox::run(std::string source){
     if (hadError) return;
 
     //AstPrinter printer;
+
     Lox::interpreter.interpret(statements);
     //std::cout << printer.print(expressions) << std::endl;
 }
