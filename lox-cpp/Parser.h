@@ -21,8 +21,10 @@ class Parser{
     int current = 0;
 
     std::optional<std::shared_ptr<Stmt>> declaration();
+    std::shared_ptr<Stmt> function();
     std::shared_ptr<Stmt> varDeclaration();
     std::shared_ptr<Stmt> statement();
+    std::shared_ptr<Stmt> returnStatement();
     std::shared_ptr<Stmt> printStatement();
     std::shared_ptr<Stmt> expressionStatement();
     std::shared_ptr<Stmt> forStatement();
@@ -38,6 +40,8 @@ class Parser{
     std::shared_ptr<Expr> term();
     std::shared_ptr<Expr> factor();
     std::shared_ptr<Expr> unary();
+    std::shared_ptr<Expr> call();
+    std::shared_ptr<Expr> finishCall(std::shared_ptr<Expr> callee);
     std::shared_ptr<Expr> primary();
     
     bool match(std::vector<TokenType> types);

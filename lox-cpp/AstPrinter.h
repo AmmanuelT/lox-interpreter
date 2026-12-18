@@ -21,6 +21,8 @@ class AstPrinter : public Visitor{
 
   std::any visitVariableExpr(const VariableExpr* expr) const override;
 
+  std::any visitCallExpr(const CallExpr* expr) const override;
+
   std::any visitAssignExpr(const AssignExpr* expr) override;
 
   std::any visitIfStmt(const IfStmt* stmt) const override;
@@ -34,6 +36,10 @@ class AstPrinter : public Visitor{
   std::any visitExpressionStmt(const ExpressionStmt* stmt) const override;
 
   std::any visitVarStmt(const VarStmt* stmt) override;
+
+  std::any visitFunctionStmt(const FunctionStmt* stmt) override;
+
+  std::any visitReturnStmt(const ReturnStmt* stmt) const override;
 
   std::string parenthesize(const std::vector<std::shared_ptr<Expr>> & exprs, std::string name) const;
 

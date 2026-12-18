@@ -14,6 +14,7 @@ std::optional<std::shared_ptr<Stmt>> Parser::declaration() {
 
     try{
         if (match({VAR})) return varDeclaration();
+        if (match({FUN})) return function();
         return statement();
     }catch (ParserException error){
         synchronize();
@@ -21,6 +22,36 @@ std::optional<std::shared_ptr<Stmt>> Parser::declaration() {
     }
 
 }
+
+std::shared_ptr<Stmt> Parser::function(){
+    advance();
+    Token name = consume(IDENTIFIER, "Expected function name.");
+    consume(LEFT_PAREN, "Expect '(' after function name.");
+    std::vector<Token> parameters;
+    if (!check(RIGHT_PAREN)) {
+      do {
+        if (parameters.size() >= 255) {
+          error(peek(), "Can't have more than 255 parameters.");
+        }
+        
+        if (parameters.size() > 0) {
+          consume(COMMA, "Expect ',' afterparameter name.");
+        }
+        parameters.push_back(
+            consume(IDENTIFIER, "Expect parameter name."));
+            
+      } while (match({COMMA}));
+    }
+    consume(RIGHT_PAREN, "Expect ')' after parameters.");
+
+    consume(LEFT_BRACE, "Expect '{' before body.");
+    std::vector<std::shared_ptr<Stmt>> body = block();
+    std::shared_ptr<Stmt> stmt;
+    stmt.reset(new FunctionStmt(name, parameters, body));
+    return stmt;
+  }
+
+
 
 std::shared_ptr<Stmt> Parser::varDeclaration(){
     advance();
@@ -38,6 +69,7 @@ std::shared_ptr<Stmt> Parser::varDeclaration(){
 
 std::shared_ptr<Stmt> Parser::statement() {
     if (match({PRINT})) return printStatement();
+    if (match({RETURN})) return returnStatement();
     if (match({LEFT_BRACE})){
         advance();
         std::shared_ptr<Stmt> blck;
@@ -50,9 +82,20 @@ std::shared_ptr<Stmt> Parser::statement() {
     return expressionStatement();
 }
 
-// forStmt        → "for" "(" ( varDecl | exprStmt | ";" )
-//                  expression? ";"
-//                  expression? ")" statement ;
+std::shared_ptr<Stmt> Parser::returnStatement(){
+    Token keyword = advance(); // consume return
+    std::shared_ptr<Expr> value;
+    if(!match({SEMICOLON})){
+        value = expression();
+    }
+
+    consume(SEMICOLON, "Expect ';' after return value.");
+    std::shared_ptr<Stmt> stmt;
+    stmt.reset(new ReturnStmt(keyword, value));
+    return stmt;
+}
+
+
 std::shared_ptr<Stmt> Parser::forStatement(){
     advance();
     consume(LEFT_PAREN, "Expected '(' after for.");
@@ -250,6 +293,7 @@ std::shared_ptr<Expr> Parser::factor(){
 }
 
 std::shared_ptr<Expr> Parser::unary(){
+
     std::shared_ptr<Expr> expr;
     if(match({BANG, MINUS})){
         Token op = advance();
@@ -258,8 +302,45 @@ std::shared_ptr<Expr> Parser::unary(){
         return expr;
     }
 
-    return primary();
+    return call();
 }
+
+std::shared_ptr<Expr> Parser::call(){
+    std::shared_ptr<Expr> expr = primary();
+
+    while (true) { 
+      if (match({LEFT_PAREN})) {
+        advance();
+        expr = finishCall(expr);
+      } else {
+        break;
+      }
+    }
+
+    return expr;
+}
+
+
+std::shared_ptr<Expr> Parser::finishCall(std::shared_ptr<Expr> callee){
+
+    std::vector<std::shared_ptr<Expr>> arguments;
+    if(!match({RIGHT_PAREN})){
+        do {
+            if (arguments.size() >= 255) {
+                error(peek(), "Can't have more than 255 arguments.");
+            }
+            if (arguments.size() > 0){
+                consume(COMMA, "Expected Comma after arguments.");
+            }
+            arguments.push_back(expression());
+        } while (match({COMMA}));
+    }
+    Token paren = consume(RIGHT_PAREN, "Expected ')' after arguments.");
+    std::shared_ptr<Expr> expr;
+    expr.reset(new CallExpr(callee, paren, arguments));
+    return expr;
+}
+
 
 std::shared_ptr<Expr> Parser::primary(){
 

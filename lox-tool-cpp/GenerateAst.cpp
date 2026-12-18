@@ -14,6 +14,7 @@ std::map<std::string, std::vector<std::string>> classes {
             "Grouping : std::shared_ptr<Expr> expression",
             "Literal  : Token value",
             "Unary    : Token op, std::shared_ptr<Expr> right",
+            "Call     : std::shared_ptr<Expr> callee, Token paren, std::vector<std::shared_ptr<Expr>> arguments",
             "Variable : Token name",
             "Assign   : Token name, std::shared_ptr<Expr> value",
             "Logical  : std::shared_ptr<Expr> left, Token op, std::shared_ptr<Expr> right"
@@ -21,16 +22,18 @@ std::map<std::string, std::vector<std::string>> classes {
     }, 
 {"Stmt",{
             "Expression : std::shared_ptr<Expr> expression",
+            "Function   : Token name, std::vector<Token> params, std::vector<std::shared_ptr<Stmt>> body",
             "If         : std::shared_ptr<Expr> condition, std::shared_ptr<Stmt> thenBranch, std::optional<std::shared_ptr<Stmt>> elseBranch",
             "While      : std::shared_ptr<Expr> condition, std::shared_ptr<Stmt> body",
             "Block      : std::vector<std::shared_ptr<Stmt>> statements",
             "Print      : std::shared_ptr<Expr> expression",
+            "Return     : Token keyword, std::shared_ptr<Expr> value",
             "Var        : Token name, std::shared_ptr<Expr> initializer"
             }
     }
 };
 
-std::set<std::string> nonConst = {"Assign", "Var", "Block"};
+std::set<std::string> nonConst = {"Assign", "Var", "Block", "Function"};
 
 std::vector<std::string> Stmt = {
       "Expression : std::shared_ptr<Expr> expression",

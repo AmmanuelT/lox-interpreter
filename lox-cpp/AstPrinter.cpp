@@ -61,6 +61,10 @@ std::string AstPrinter::parenthesize(const std::vector<std::shared_ptr<Expr>>& e
     return builder;
 }
 
+std::any AstPrinter::visitReturnStmt(const ReturnStmt* stmt) const {
+      return "";
+};
+
 std::any AstPrinter::visitPrintStmt(const PrintStmt* stmt) const {
       return "";
 };
@@ -82,10 +86,18 @@ std::any AstPrinter::visitWhileStmt(const WhileStmt* stmt) const{
     return "";
 }
 
+std::any AstPrinter::visitFunctionStmt(const FunctionStmt* stmt) {
+    return "";
+}
+
 std::any AstPrinter::visitExpressionStmt(const ExpressionStmt* stmt) const {
     std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);
     return stmt->expression->accept(visitor);
 };
+
+std::any AstPrinter::visitCallExpr(const CallExpr* expr) const {
+    return "";
+}
 
 void Test() {
     std::shared_ptr<Expr> expression;
