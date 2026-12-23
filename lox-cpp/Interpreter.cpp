@@ -1,5 +1,6 @@
 #include "Ast.h"
 #include "Environment.h"
+#include "NativeCallable.h"
 #include "Token.h"
 #include "TokenType.h"
 #include <any>
@@ -14,6 +15,7 @@
 
 std::shared_ptr<Environment> Interpreter::globals = std::make_shared<Environment>();
 std::shared_ptr<Environment> Interpreter::environment = globals;
+
 
 bool isTruthy(std::any object) {
     if (object.type() == typeid(std::string)){
@@ -252,6 +254,7 @@ std::any Interpreter::visitCallExpr(const CallExpr* expr) const {
     }
     
     return function->call(*this, arguments);
+
 }
 
 std::any Interpreter::visitReturnStmt(const ReturnStmt* stmt) const {

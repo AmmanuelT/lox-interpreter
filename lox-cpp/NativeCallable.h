@@ -5,7 +5,10 @@
 #include "LoxCallable.h"
 #include "Interpreter.h"
 #include <memory>
+#include <string>
 #include "Return.h"
+
+class Interpreter;
 
 class NativeTime : LoxCallable {
     public:
@@ -16,6 +19,7 @@ class NativeTime : LoxCallable {
         std::any res = std::any_cast<long long>(millis);
         return res;
       }
+      
 };
 
 
