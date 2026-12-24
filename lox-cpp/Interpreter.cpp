@@ -17,6 +17,19 @@ std::shared_ptr<Environment> Interpreter::globals = std::make_shared<Environment
 std::shared_ptr<Environment> Interpreter::environment = globals;
 
 
+void Interpreter::resolve(const Expr* expr, int depth){
+    locals[expr] = depth;
+}
+
+std::any Interpreter::lookUpVariable(Token name, const Expr* expr){
+  if (locals.find(expr) != locals.end()) {
+    int distance = locals.find(expr)->second;
+    return environment->getAT(distance, name.lexeme);
+  } else {
+    return Interpreter::globals->get(name);
+  }
+}
+
 bool isTruthy(std::any object) {
     if (object.type() == typeid(std::string)){
         std::string value = std::any_cast<std::string>(object);
@@ -79,9 +92,8 @@ std::string stringify(std::any value){
       }
 }
 
-void Interpreter::execute(std::shared_ptr<Stmt> stmt) const{
-  std::shared_ptr<Visitor> visitor = std::make_shared<Interpreter>(*this);
-  stmt->accept(visitor);
+void Interpreter::execute(std::shared_ptr<Stmt> stmt) {
+  stmt->accept(*this);
 }
 
 void Interpreter::executeBlock(std::vector<std::shared_ptr<Stmt>> statements, std::shared_ptr<Environment> environment){
@@ -99,9 +111,8 @@ void Interpreter::executeBlock(std::vector<std::shared_ptr<Stmt>> statements, st
 
 }
   
-std::any Interpreter::evaluate(const std::shared_ptr<Expr> expr) const{
-  std::shared_ptr<Visitor> visitor = std::make_shared<Interpreter>(*this);
-  return expr->accept(visitor);
+std::any Interpreter::evaluate(const std::shared_ptr<Expr> expr) {
+  return expr->accept(*this);
 }
 
 std::any Interpreter::visitAssignExpr(const AssignExpr* expr){
@@ -120,7 +131,7 @@ std::any Interpreter::visitFunctionStmt(const FunctionStmt* stmt) {
     return resp;
 }
 
-std::any Interpreter::visitIfStmt(const IfStmt* stmt) const{
+std::any Interpreter::visitIfStmt(const IfStmt* stmt) {
 
   if(isTruthy(evaluate(stmt->condition))){
     execute(stmt->thenBranch);
@@ -133,7 +144,7 @@ std::any Interpreter::visitIfStmt(const IfStmt* stmt) const{
   return resp;
 }
 
-std::any Interpreter::visitWhileStmt(const WhileStmt* stmt) const {
+std::any Interpreter::visitWhileStmt(const WhileStmt* stmt) {
 
   while(isTruthy(evaluate(stmt->condition))){
     execute(stmt->body);
@@ -161,19 +172,19 @@ std::any Interpreter::visitVarStmt(const VarStmt* stmt) {
     return resp;
 }
 
-std::any Interpreter::visitExpressionStmt(const ExpressionStmt* stmt) const{
+std::any Interpreter::visitExpressionStmt(const ExpressionStmt* stmt) {
   evaluate(stmt->expression);
   return "";
 }
 
-  std::any Interpreter::visitPrintStmt(const PrintStmt* stmt) const{
+  std::any Interpreter::visitPrintStmt(const PrintStmt* stmt) {
   std::any value = evaluate(stmt->expression);
   std::cout << stringify(value) << std::endl;
   return "";
 }
   
 
-std::any Interpreter::visitLogicalExpr(const LogicalExpr* expr) const{
+std::any Interpreter::visitLogicalExpr(const LogicalExpr* expr) {
   std::any left = evaluate(expr->left);
 
   if (expr->op.type == OR) {
@@ -185,7 +196,7 @@ std::any Interpreter::visitLogicalExpr(const LogicalExpr* expr) const{
   return evaluate(expr->right);
 }
 
-std::any Interpreter::visitBinaryExpr(const BinaryExpr* expr) const{
+std::any Interpreter::visitBinaryExpr(const BinaryExpr* expr) {
     std::any left = evaluate(expr->left);
     std::any right = evaluate(expr->right); 
 
@@ -231,7 +242,7 @@ std::any Interpreter::visitBinaryExpr(const BinaryExpr* expr) const{
 
 }
 
-std::any Interpreter::visitCallExpr(const CallExpr* expr) const {
+std::any Interpreter::visitCallExpr(const CallExpr* expr) {
     std::any callee = evaluate(expr->callee);
 
     std::vector<std::any> arguments;
@@ -257,7 +268,7 @@ std::any Interpreter::visitCallExpr(const CallExpr* expr) const {
 
 }
 
-std::any Interpreter::visitReturnStmt(const ReturnStmt* stmt) const {
+std::any Interpreter::visitReturnStmt(const ReturnStmt* stmt) {
     std::any value;
     if(stmt->value.has_value()){
         value = evaluate(stmt->value.value());
@@ -266,7 +277,7 @@ std::any Interpreter::visitReturnStmt(const ReturnStmt* stmt) const {
     throw Return(value);
 }
 
-std::any Interpreter::visitUnaryExpr(const UnaryExpr* expr) const{
+std::any Interpreter::visitUnaryExpr(const UnaryExpr* expr) {
     std::any right = evaluate(expr->right);
 
     switch (expr->op.type) {
@@ -281,23 +292,23 @@ std::any Interpreter::visitUnaryExpr(const UnaryExpr* expr) const{
 }
 
 
-std::any Interpreter::visitGroupingExpr(const GroupingExpr* expr) const{
+std::any Interpreter::visitGroupingExpr(const GroupingExpr* expr) {
     return evaluate(expr->expression);
 }
 
 
-std::any Interpreter::visitLiteralExpr(const LiteralExpr* expr) const{
+std::any Interpreter::visitLiteralExpr(const LiteralExpr* expr) {
     if(expr->value.type == STRING || expr->value.type == NUMBER){
       return expr->value.literal;
     }
     return expr->value;
 }
 
-std::any Interpreter::visitVariableExpr(const VariableExpr* expr) const{
-    return environment->get(expr->name);
+std::any Interpreter::visitVariableExpr(const VariableExpr* expr) {
+    return lookUpVariable(expr->name, expr);
 }
 
-void Interpreter::interpret(std::vector<std::shared_ptr<Stmt>> statements) const {
+void Interpreter::interpret(std::vector<std::shared_ptr<Stmt>> statements) {
   try {
     for (std::shared_ptr<Stmt> statement : statements) {
       execute(statement);
@@ -309,7 +320,7 @@ void Interpreter::interpret(std::vector<std::shared_ptr<Stmt>> statements) const
 }
 
 
-//  void Interpreter::interpret(std::shared_ptr<Expr> expression) const { 
+//  void Interpreter::interpret(std::shared_ptr<Expr> expression) { 
 //     try {
 //       std::any value = evaluate(expression);
 //       if (value.type() == typeid(std::string)){

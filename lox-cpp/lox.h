@@ -5,7 +5,7 @@
 class Lox{
     static bool hadError;
     static bool hadRuntimeError;
-    static const Interpreter interpreter;
+    static Interpreter interpreter;
     static void report(int line, std::string where, std::string message);
 
 

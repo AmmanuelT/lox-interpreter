@@ -1,15 +1,17 @@
 #include<iostream>
 #include <fstream>
+#include <memory>
 #include "lox.h"
 #include "Interpreter.h"
 #include "Scanner.h"
 #include "Parser.h"
 #include "Token.h"
-# include "AstPrinter.h"
+#include "AstPrinter.h"
+#include "Resolver.h"
 
 bool Lox::hadError = false;
 bool Lox::hadRuntimeError = false;
-const Interpreter Lox::interpreter = Interpreter();
+Interpreter Lox::interpreter = Interpreter();
 
 void Lox::report(int line, std::string where, std::string message){
     std::cerr << "[line " << line << "] + Error " << where << ": " << message << std::endl;
@@ -37,6 +39,12 @@ void Lox::run(std::string source){
     if (hadError) return;
 
     //AstPrinter printer;
+    
+    Resolver resolver = Resolver(Lox::interpreter);
+    resolver.resolve(statements);
+
+    // Stop if there was a resolution error.
+    if (hadError) return;
 
     Lox::interpreter.interpret(statements);
     //std::cout << printer.print(expressions) << std::endl;

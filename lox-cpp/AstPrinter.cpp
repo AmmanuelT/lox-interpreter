@@ -3,41 +3,40 @@
 #include "TokenType.h"
 #include "AstPrinter.h"
 
-std::string AstPrinter::print(const std::shared_ptr<Expr> expr) const{
-    std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);;
-    return std::any_cast<std::string>(expr->accept(visitor));
+std::string AstPrinter::print(const std::shared_ptr<Expr> expr) {
+    return std::any_cast<std::string>(expr->accept(*this));
 }
 
-std::any AstPrinter::visitBinaryExpr(const BinaryExpr* expr) const{
+std::any AstPrinter::visitBinaryExpr(const BinaryExpr* expr) {
     std::vector<std::shared_ptr<Expr>> exprs = {expr->left, expr->right};
     std::string name = expr->op.lexeme;
     return parenthesize(exprs, name);
 }
 
 
-std::any AstPrinter::visitGroupingExpr(const GroupingExpr* expr) const{
+std::any AstPrinter::visitGroupingExpr(const GroupingExpr* expr) {
     std::vector<std::shared_ptr<Expr>> exprs = {expr->expression};
     std::string name = "group";
     return parenthesize(exprs, name);
 }
 
 
-std::any AstPrinter::visitLiteralExpr(const LiteralExpr* expr) const{
+std::any AstPrinter::visitLiteralExpr(const LiteralExpr* expr) {
     Token t = expr->value;
     return t.toString();
 }
 
-std::any AstPrinter::visitLogicalExpr(const LogicalExpr* expr) const{
+std::any AstPrinter::visitLogicalExpr(const LogicalExpr* expr) {
     return "";
 }
 
-std::any AstPrinter::visitUnaryExpr(const UnaryExpr* expr)  const{
+std::any AstPrinter::visitUnaryExpr(const UnaryExpr* expr)  {
     std::vector<std::shared_ptr<Expr>> exprs = { expr->right};
     std::string name = expr->op.lexeme;
     return parenthesize( exprs, name);
 }
 
-std::any AstPrinter::visitVariableExpr(const VariableExpr* expr) const {
+std::any AstPrinter::visitVariableExpr(const VariableExpr* expr) {
     Token t = expr->name;
     return t.toString();
 }
@@ -46,26 +45,25 @@ std::any AstPrinter::visitAssignExpr(const AssignExpr* expr) {
     return "";
 }
 
-std::string AstPrinter::parenthesize(const std::vector<std::shared_ptr<Expr>>& exprs, std::string name)const{
+std::string AstPrinter::parenthesize(const std::vector<std::shared_ptr<Expr>>& exprs, std::string name){
     std::string builder ;
-    std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);
 
     builder +=  "(";
     builder += name;
     for (std::shared_ptr<Expr> expr : exprs) {
         builder += " ";
-        builder += std::any_cast<std::string>(expr->accept(visitor));
+        builder += std::any_cast<std::string>(expr->accept(*this));
     }
     builder += ")";
 
     return builder;
 }
 
-std::any AstPrinter::visitReturnStmt(const ReturnStmt* stmt) const {
+std::any AstPrinter::visitReturnStmt(const ReturnStmt* stmt) {
       return "";
 };
 
-std::any AstPrinter::visitPrintStmt(const PrintStmt* stmt) const {
+std::any AstPrinter::visitPrintStmt(const PrintStmt* stmt) {
       return "";
 };
 
@@ -78,11 +76,11 @@ std::any AstPrinter::visitBlockStmt(const BlockStmt* stmt){
     return "";
 }
 
-std::any AstPrinter::visitIfStmt(const IfStmt* stmt) const{
+std::any AstPrinter::visitIfStmt(const IfStmt* stmt) {
     return "";
 }
 
-std::any AstPrinter::visitWhileStmt(const WhileStmt* stmt) const{
+std::any AstPrinter::visitWhileStmt(const WhileStmt* stmt) {
     return "";
 }
 
@@ -90,12 +88,11 @@ std::any AstPrinter::visitFunctionStmt(const FunctionStmt* stmt) {
     return "";
 }
 
-std::any AstPrinter::visitExpressionStmt(const ExpressionStmt* stmt) const {
-    std::shared_ptr<Visitor> visitor = std::make_shared<AstPrinter>(*this);
-    return stmt->expression->accept(visitor);
+std::any AstPrinter::visitExpressionStmt(const ExpressionStmt* stmt) {
+    return stmt->expression->accept(*this);
 };
 
-std::any AstPrinter::visitCallExpr(const CallExpr* expr) const {
+std::any AstPrinter::visitCallExpr(const CallExpr* expr) {
     return "";
 }
 
